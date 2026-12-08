@@ -1,0 +1,14 @@
+[Unit]
+Description=Shared subdomain list JSON API
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/subdomains-api/server.py
+Restart=always
+RestartSec=2
+User=root
+WorkingDirectory=/opt/subdomains-api
+
+[Install]
+WantedBy=multi-user.target

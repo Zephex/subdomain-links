@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subdomain Links</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --text: #16181d;
+      --muted: #6b7280;
+      --border: #e4e7ec;
+      --accent: #4f46e5;
+      --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1014;
+        --surface: #171a21;
+        --text: #eef0f4;
+        --muted: #9aa1ae;
+        --border: #2a2f3a;
+        --accent: #a5b4fc;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .2);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 72px 20px 96px; }
+    header { margin-bottom: 32px; }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 6vw, 40px);
+      letter-spacing: -.03em;
+      font-weight: 700;
+    }
+
+    h1 span { color: var(--accent); }
+    .subtitle { margin: 0; color: var(--muted); font-size: 15px; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; margin: 28px 0 20px; }
+
+    input[type="search"], textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font: inherit;
+      box-shadow: var(--shadow);
+    }
+
+    input[type="search"]:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 11px 16px;
+      white-space: nowrap;
+      box-shadow: var(--shadow);
+    }
+
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    @media (prefers-color-scheme: dark) { button.primary { color: #0e1014; } }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+
+    .card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: var(--text);
+      transition: transform .12s ease, border-color .12s ease;
+    }
+
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .host { font-weight: 600; word-break: break-all; }
+    .host b { color: var(--accent); font-weight: 600; }
+    .arrow { color: var(--muted); flex: none; }
+
+    .hidden { display: none; }
+    .empty {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .editor { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+    textarea { min-height: 200px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; box-shadow: none; }
+    .hint { color: var(--muted); font-size: 13px; margin: 8px 0 14px; }
+    .actions { display: flex; gap: 10px; justify-content: flex-end; }
+    footer { margin-top: 40px; color: var(--muted); font-size: 13px; text-align: center; }
+
+    @media (max-width: 520px) {
+      .wrap { padding: 48px 16px 72px; }
+      .toolbar { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Subdomains of <span id="domain-name"></span></h1>
+      <p class="subtitle"><span id="count">0</span> links · click any card to open it in a new tab</p>
+    </header>
+
+    <div class="toolbar" id="toolbar">
+      <input id="search" type="search" placeholder="Filter subdomains…" aria-label="Filter subdomains">
+      <button id="edit" type="button">Edit list</button>
+    </div>
+
+    <section class="grid" id="grid" aria-label="Subdomain links"></section>
+
+    <div class="empty hidden" id="empty">
+      No subdomains yet. Click <strong>Edit list</strong> to add some.
+    </div>
+
+    <section class="editor hidden" id="editor">
+      <label class="hint" for="list">One subdomain per line. Enter a name (<code>api</code>) or a full host (<code>https://api.example.com</code>).</label>
+      <textarea id="list" spellcheck="false" placeholder="api&#10;www&#10;dashboard"></textarea>
+      <p class="hint">With the API configured, changes are shared with every visitor. Otherwise they are saved in this browser only.</p>
+      <div class="actions">
+        <button id="cancel" type="button">Cancel</button>
+        <button id="save" class="primary" type="button">Save</button>
+      </div>
+    </section>
+
+    <footer>Subdomain Links</footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    const CONFIG = window.SUBDOMAINS_CONFIG || { domain: "example.com", api: "", subdomains: [] };
+    const DOMAIN = CONFIG.domain || "example.com";
+    const API = CONFIG.api || "";
+    const LOCAL_KEY = "subdomain-links";
+    const $ = (id) => document.getElementById(id);
+
+    $("domain-name").textContent = DOMAIN;
+    document.title = "Subdomains of " + DOMAIN;
+
+    function normalise(line) {
+      let value = line.trim().replace(/\s+/g, "");
+      if (!value) return "";
+      value = value.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+      if (value.toLowerCase().endsWith("." + DOMAIN)) {
+        value = value.slice(0, -(DOMAIN.length + 1));
+      }
+      value = value.toLowerCase().replace(/^\.+|\.+$/g, "");
+      return /^[a-z0-9.-]+$/.test(value) ? value : "";
+    }
+
+    let subdomains = (CONFIG.subdomains || []).slice();
+
+    function localSave() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(subdomains));
+    }
+
+    function render() {
+      const query = $("search").value.trim().toLowerCase();
+      const visible = subdomains.slice()
+        .sort((a, b) => a.localeCompare(b))
+        .filter((s) => s.includes(query));
+
+      $("grid").innerHTML = visible.map((sub) => {
+        const url = "https://" + sub + "." + DOMAIN;
+        return `<a class="card" href="${url}" target="_blank" rel="noopener noreferrer">
+          <span class="host"><b>${sub}</b>.${DOMAIN}</span>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </a>`;
+      }).join("");
+
+      $("count").textContent = subdomains.length;
+      $("empty").classList.toggle("hidden", subdomains.length !== 0);
+      $("grid").classList.toggle("hidden", subdomains.length === 0);
+    }
+
+    async function load() {
+      if (API) {
+        try {
+          const response = await fetch(API, { cache: "no-store" });
+          if (response.ok) {
+            const data = await response.json();
+            if (Array.isArray(data)) subdomains = data.map(String).filter(Boolean);
+          }
+        } catch (_) {}
+      }
+      render();
+    }
+
+    async function save() {
+      if (!API) {
+        localSave();
+        return;
+      }
+      try {
+        const response = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subdomains })
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data)) subdomains = data;
+        }
+      } catch (_) {
+        localSave();
+      }
+    }
+
+    function openEditor() {
+      $("list").value = subdomains.join("\n");
+      $("toolbar").classList.add("hidden");
+      $("editor").classList.remove("hidden");
+      $("list").focus();
+    }
+
+    function closeEditor() {
+      $("editor").classList.add("hidden");
+      $("toolbar").classList.remove("hidden");
+    }
+
+    $("search").addEventListener("input", render);
+    $("edit").addEventListener("click", openEditor);
+    $("cancel").addEventListener("click", closeEditor);
+    $("save").addEventListener("click", () => {
+      const next = $("list").value.split("\n").map(normalise).filter(Boolean);
+      subdomains = [...new Set(next)].sort((a, b) => a.localeCompare(b));
+      $("search").value = "";
+      closeEditor();
+      render();
+      save();
+    });
+
+    load();
+  </script>
+</body>
+</html>
